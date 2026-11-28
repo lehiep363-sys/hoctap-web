@@ -32705,6 +32705,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 <script src="seed-part3.js"></script>
 <script src="seed-part4.js"></script>
 <script src="seed-part5.js"></script>
+<script src="seed-part6.js"></script>
 <script>
 /* Toán 6 - Kết Nối Tri Thức (bản hoàn thiện) - dữ liệu & engine */
 var CHAPTERS = [
@@ -34175,12 +34176,28 @@ function napDanhSachHTML(){
   h+='<div class="card"><div class="rowbtns"><button class="btn alt" id="btnXuatJsonTay">💾 Xuất JSON thư viện</button>'+(TAY_KHOA?'<button class="btn alt" id="btnKhoaTay">🔒 Khoá lại</button>':'')+'</div><div class="muted" style="margin-top:6px">File JSON là mã của cả thư viện: app tự gửi 1 bản lên Telegram vào lần mở đầu tiên mỗi ngày (khi đã cấu hình bot) để thầy giữ khôi phục. Đề nạp vào sẽ tự xếp đúng lớp, đúng loại đề.</div></div>';
   return tayNavHTML(lib,h);
 }
-var tayNav={g:null,muc:null,chuong:0,loai:null};
+var tayNav={g:null,muc:null,chuong:0,loai:null,ver4:0}; // ver4=1: chi hien de Ver4 (d.ver===4)
 function tayChaptersOf(g){return g===6?CHAPTERS:(GRADE_DATA[g]?GRADE_DATA[g].chapters:[]);}
-function tayLoc(lib,g,loai,chuong){return lib.filter(function(d){return d.lop===g&&(d.loai||"khac")===loai&&(chuong==null||(d.chuong||0)===chuong);});}
+function tayLoc(lib,g,loai,chuong){return lib.filter(function(d){return d.lop===g&&(d.loai||"khac")===loai&&(chuong==null||(d.chuong||0)===chuong)&&(!tayNav.ver4||d.ver===4);});}
 function tayNavHTML(lib,h){
   if(!tayNav.g){
+    if(tayNav.ver4){
+      var v4All=lib.filter(function(d){return d.ver===4;});
+      var v4Cau=v4All.reduce(function(s,d){return s+d.qs.length;},0);
+      h+='<div class="card"><b style="font-size:16px">\uD83D\uDCD8 Đề Ver4</b><div class="muted" style="margin-top:4px">Tuyển tập đề kiểm tra 15 phút, 1 tiết, giữa kì và cuối kì các lớp 6–9: '+v4All.length+' đề · '+v4Cau+' câu.</div></div>';
+      h+='<div class="rowbtns" style="margin:6px 0"><button class="btn alt" data-tayback="ver4">\u2190 Quay lại thư viện</button></div>';
+      for(var g=1;g<=12;g++){
+        var dsG=lib.filter(function(d){return d.lop===g&&d.ver===4;});
+        if(!dsG.length)continue;
+        var nCau=dsG.reduce(function(s,d){return s+d.qs.length;},0);
+        h+='<button class="lesson-row" data-tayg="'+g+'"><span class="n">'+g+'</span> Lớp '+g+' <small style="color:var(--muted)">\u00B7 '+dsG.length+' đề \u00B7 '+nCau+' câu</small></button>';
+      }
+    h+='<div class="card"><div class="rowbtns"><button class="btn alt" id="btnXuatJsonTay">\uD83D\uDCBE Xuất JSON thư viện</button>'+(TAY_KHOA?'<button class="btn alt" id="btnKhoaTay">\uD83D\uDD12 Khoá lại</button>':'')+'</div><div class="muted" style="margin-top:6px">File JSON là mã của cả thư viện: app tự gửi 1 bản lên Telegram vào lần mở đầu tiên mỗi ngày (khi đã cấu hình bot) để thầy giữ khôi phục. Đề nạp vào sẽ tự xếp đúng lớp, đúng loại đề.</div></div>';
+      return h;
+    }
     h+='<div class="card"><div class="muted">Chọn lớp để xem đề trong thư viện:</div></div>';
+    var v4n=lib.filter(function(d){return d.ver===4;}).length;
+    if(v4n)h+='<button class="lesson-row" data-tayver4="1">\uD83D\uDCD8 Đề Ver4 <small style="color:var(--muted)">\u00B7 '+v4n+' đề \u00B7 Lớp 6–9</small></button>';
     for(var g=1;g<=12;g++){
       var dsG=lib.filter(function(d){return d.lop===g;});
       var nCau=dsG.reduce(function(s,d){return s+d.qs.length;},0);
@@ -34196,17 +34213,17 @@ function tayNavHTML(lib,h){
     var ds=tayLoc(lib,g,loai,trongChuong?tayNav.chuong:null);
     var tenLoai=(LOAI_DE.find(function(L){return L[0]===loai;})||[loai,loai])[1];if(tayNav.muc==="khac")tenLoai="\uD83D\uDCC1 Khác";
     h+='<div class="rowbtns" style="margin:6px 0"><button class="btn alt" data-tayback="'+(tayNav.muc==="khac"?"muc":"loai")+'">\u2190 Chọn lại loại đề</button></div>';
-    h+='<div class="card"><b>'+tenLoai+' \u2014 Lớp '+g+(trongChuong?(' \u00B7 Chương '+tayNav.chuong):'')+'</b>';
+    h+='<div class="card"><b>'+(tayNav.ver4?'\uD83D\uDCD8 Đề Ver4 · ':'')+tenLoai+' \u2014 Lớp '+g+(trongChuong?(' \u00B7 Chương '+tayNav.chuong):'')+'</b>';
     if(!ds.length)h+='<div class="muted" style="margin-top:6px">Chưa có đề nào trong mục này.</div>';
     else{
-      if(g===currentGrade)h+='<div class="rowbtns" style="margin:6px 0"><button class="btn" data-naptron="'+loai+'">\uD83C\uDFB2 Làm đề TRỘN từ cả '+tayLoc(lib,g,loai).length+' đề '+tenLoai+' của lớp</button></div><div class="muted">Mỗi lần làm, app rút ngẫu nhiên câu từ các đề trong nhóm này (không trùng dạng câu). Nút \u25B6 trên từng đề là làm nguyên đúng đề đó.</div>';
+      if(g===currentGrade&&!tayNav.ver4)h+='<div class="rowbtns" style="margin:6px 0"><button class="btn" data-naptron="'+loai+'">\uD83C\uDFB2 Làm đề TRỘN từ cả '+tayLoc(lib,g,loai).length+' đề '+tenLoai+' của lớp</button></div><div class="muted">Mỗi lần làm, app rút ngẫu nhiên câu từ các đề trong nhóm này (không trùng dạng câu). Nút \u25B6 trên từng đề là làm nguyên đúng đề đó.</div>';
       ds.forEach(function(d){h+=napDongDeHTML(d);});
     }
     return h+'</div>';
   }
   if(!tayNav.muc){
     h+='<div class="rowbtns" style="margin:6px 0"><button class="btn alt" data-tayback="lop">\u2190 Chọn lại lớp</button></div>';
-    h+='<div class="card"><b style="font-size:16px">Lớp '+g+'</b><div class="muted" style="margin-top:4px">Chọn chương để xem đề 15 phút / 1 tiết của chương, hoặc chọn kì để xem đề giữa kì / cuối kì:</div></div>';
+    h+='<div class="card"><b style="font-size:16px">'+(tayNav.ver4?'\uD83D\uDCD8 Đề Ver4 — ':'')+'Lớp '+g+'</b><div class="muted" style="margin-top:4px">Chọn chương để xem đề 15 phút / 1 tiết của chương, hoặc chọn kì để xem đề giữa kì / cuối kì:</div></div>';
     tayChaptersOf(g).forEach(function(c){
       var n=tayLoc(lib,g,"15p",c.id).length+tayLoc(lib,g,"1tiet",c.id).length;
       h+='<button class="lesson-row" data-tayc="'+c.id+'">'+esc(c.ten)+' <small style="color:var(--muted)">\u00B7 '+n+' đề 15p/1 tiết</small></button>';
@@ -34215,14 +34232,14 @@ function tayNavHTML(lib,h){
     var nK2=tayLoc(lib,g,"gk2").length+tayLoc(lib,g,"ck2").length;
     h+='<button class="lesson-row" data-tayki="ki1">\uD83D\uDCD7 Đề Kì 1 <small style="color:var(--muted)">\u00B7 '+nK1+' đề (giữa kì 1 + cuối kì 1)</small></button>';
     h+='<button class="lesson-row" data-tayki="ki2">\uD83D\uDCD7 Đề Kì 2 <small style="color:var(--muted)">\u00B7 '+nK2+' đề (giữa kì 2 + cuối kì 2)</small></button>';
-    var nKhac=tayLoc(lib,g,"khac").length;
-    h+='<button class="lesson-row" data-taykhac="1">\uD83D\uDCC1 Khác <small style="color:var(--muted)">\u00B7 '+nKhac+' đề (chuyên đề, liên chương...)</small></button>';
+    if(!tayNav.ver4){var nKhac=tayLoc(lib,g,"khac").length;
+    h+='<button class="lesson-row" data-taykhac="1">\uD83D\uDCC1 Khác <small style="color:var(--muted)">\u00B7 '+nKhac+' đề (chuyên đề, liên chương...)</small></button>';}
     return h;
   }
   if(tayNav.muc==="chuong"){
     var ch=tayChaptersOf(g).find(function(x){return x.id===tayNav.chuong;});
     h+='<div class="rowbtns" style="margin:6px 0"><button class="btn alt" data-tayback="muc">\u2190 Chọn lại chương/kì</button></div>';
-    h+='<div class="card"><b style="font-size:16px">'+(ch?esc(ch.ten):("Chương "+tayNav.chuong))+' \u2014 Lớp '+g+'</b><div class="muted" style="margin-top:4px">Chọn loại đề của chương:</div></div>';
+    h+='<div class="card"><b style="font-size:16px">'+(tayNav.ver4?'\uD83D\uDCD8 Đề Ver4 · ':'')+(ch?esc(ch.ten):("Chương "+tayNav.chuong))+' \u2014 Lớp '+g+'</b><div class="muted" style="margin-top:4px">Chọn loại đề của chương:</div></div>';
     [["15p","\u23F1\uFE0F Đề 15 phút"],["1tiet","\u23F1\uFE0F Đề 1 tiết"]].forEach(function(p){
       var n=tayLoc(lib,g,p[0],tayNav.chuong).length;
       h+='<button class="lesson-row" data-tayloai="'+p[0]+'">'+p[1]+' <small style="color:var(--muted)">\u00B7 '+n+' đề</small></button>';
@@ -34231,7 +34248,7 @@ function tayNavHTML(lib,h){
   }
   var k1=tayNav.muc==="ki1";
   h+='<div class="rowbtns" style="margin:6px 0"><button class="btn alt" data-tayback="muc">\u2190 Chọn lại chương/kì</button></div>';
-  h+='<div class="card"><b style="font-size:16px">\uD83D\uDCD7 Đề Kì '+(k1?"1":"2")+' \u2014 Lớp '+g+'</b><div class="muted" style="margin-top:4px">Chọn loại đề:</div></div>';
+  h+='<div class="card"><b style="font-size:16px">'+(tayNav.ver4?'\uD83D\uDCD8 Đề Ver4 · ':'')+'\uD83D\uDCD7 Đề Kì '+(k1?"1":"2")+' \u2014 Lớp '+g+'</b><div class="muted" style="margin-top:4px">Chọn loại đề:</div></div>';
   [[k1?"gk1":"gk2","Giữa kì "+(k1?"1":"2")],[k1?"ck1":"ck2","Cuối kì "+(k1?"1":"2")]].forEach(function(p){
     var n=tayLoc(lib,g,p[0]).length;
     h+='<button class="lesson-row" data-tayloai="'+p[0]+'">'+p[1]+' <small style="color:var(--muted)">\u00B7 '+n+' đề</small></button>';
@@ -34383,12 +34400,13 @@ function bindNap(){
   var bxj=$("#btnXuatJsonTay");if(bxj)bxj.onclick=function(){taiFileText("ThuVienDeTay.json",detayJsonLib());};
   document.querySelectorAll("[data-napplay]").forEach(function(b){b.onclick=function(){if(moKhoaTay())startImportedExam(b.dataset.napplay);};});
   document.querySelectorAll("[data-naptron]").forEach(function(b){b.onclick=function(){tronDeThuVien(b.dataset.naptron);};});
-  document.querySelectorAll("[data-tayg]").forEach(function(b){b.onclick=function(){tayNav={g:parseInt(b.dataset.tayg,10),muc:null,chuong:0,loai:null};render();};});
+  document.querySelectorAll("[data-tayg]").forEach(function(b){b.onclick=function(){tayNav={g:parseInt(b.dataset.tayg,10),muc:null,chuong:0,loai:null,ver4:tayNav.ver4||0};render();};});
+  document.querySelectorAll("[data-tayver4]").forEach(function(b){b.onclick=function(){tayNav={g:null,muc:null,chuong:0,loai:null,ver4:1};render();};});
   document.querySelectorAll("[data-tayc]").forEach(function(b){b.onclick=function(){tayNav.muc="chuong";tayNav.chuong=parseInt(b.dataset.tayc,10);tayNav.loai=null;render();};});
   document.querySelectorAll("[data-tayki]").forEach(function(b){b.onclick=function(){tayNav.muc=b.dataset.tayki;tayNav.loai=null;render();};});
   document.querySelectorAll("[data-taykhac]").forEach(function(b){b.onclick=function(){tayNav.muc="khac";tayNav.loai="khac";render();};});
   document.querySelectorAll("[data-tayloai]").forEach(function(b){b.onclick=function(){tayNav.loai=b.dataset.tayloai;render();};});
-  document.querySelectorAll("[data-tayback]").forEach(function(b){b.onclick=function(){var v=b.dataset.tayback;if(v==="lop")tayNav={g:null,muc:null,chuong:0,loai:null};else if(v==="muc"){tayNav.muc=null;tayNav.loai=null;tayNav.chuong=0;}else tayNav.loai=null;render();};});
+  document.querySelectorAll("[data-tayback]").forEach(function(b){b.onclick=function(){var v=b.dataset.tayback;if(v==="lop")tayNav={g:null,muc:null,chuong:0,loai:null,ver4:tayNav.ver4||0};else if(v==="ver4")tayNav={g:null,muc:null,chuong:0,loai:null,ver4:0};else if(v==="muc"){tayNav.muc=null;tayNav.loai=null;tayNav.chuong=0;}else tayNav.loai=null;render();};});
   document.querySelectorAll("[data-napxem]").forEach(function(b){b.onclick=function(){if(moKhoaTay())go("xemDe",b.dataset.napxem);};});
   document.querySelectorAll("[data-napsua]").forEach(function(b){b.onclick=function(){if(moKhoaTay())go("suaDe",b.dataset.napsua);};});
   document.querySelectorAll("[data-napnhanban]").forEach(function(b){b.onclick=function(){if(moKhoaTay())nhanBanDe(b.dataset.napnhanban);};});
@@ -34924,7 +34942,7 @@ function detayGuiTelegramHangNgay(){
   }catch(e){}
 }
 setTimeout(detayGuiTelegramHangNgay,4000);
-var DETAY_SEED_TXT=JSON.stringify((window._SEED1||[]).concat(window._SEED2||[],window._SEED3||[],window._SEED4||[],window._SEED5||[]));
+var DETAY_SEED_TXT=JSON.stringify((window._SEED1||[]).concat(window._SEED2||[],window._SEED3||[],window._SEED4||[],window._SEED5||[],window._SEED6||[]));
 var DETAY_XOA_SEED=["sbt6-c1-bai1","sbt6-c1-bai2","sbt6-c1-bai3","sbt6-c1-bai4","sbt6-c1-bai5","sbt6-c1-bai6","sbt6-c1-bai7","sbt6-c1-ontap"];
 function detayNapSeed(){
   try{napSeedParse();}catch(e){}
